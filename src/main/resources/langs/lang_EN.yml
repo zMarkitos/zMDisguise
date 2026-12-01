@@ -19,6 +19,10 @@ messages:
   player-not-found: "{prefix_plugin}&fPlayer &#FFD700{name}&f not found. &#FF4444✗"
   target-not-online: "{prefix_plugin}&fPlayer &#FFD700{name}&f is not online. &#FF4444✗"
   name-taken: "{prefix_plugin}&fThe name &#FFD700{name}&f is already in use by another online player. &#FF4444✗"
+  online-target: "{prefix_plugin}&f&#FFD700{name}&f is currently connected. Pick an offline account to avoid duplicate identities. &#FF4444✗"
+  account-not-found: "{prefix_plugin}&fThe account &#FFD700{name}&f does not exist on this server or Minecraft. &#FF4444✗"
+  search-prompt: "{prefix_plugin}&fType a name in chat (&#FFD700cancel&f to abort)..."
+  input-cancelled: "{prefix_plugin}&fInput cancelled. &#FF8C00⚠"
   disguised-other: "{prefix_plugin}&fYou have disguised &#FFD700{real_name}&f as &#FFD700{name}&f. &#00FF7F✔"
   undisguised-other: "{prefix_plugin}&fYou have undisguised &#FFD700{real_name}&f. &#00FF7F✔"
   no-disguised-players: "{prefix_plugin}&fThere are no disguised players at the moment. &#FF8C00⚠"
@@ -26,6 +30,21 @@ messages:
 
   copied-player: "{prefix_plugin}&fYou have copied the identity of &#FFD700{name}&f. &#00FF7F✔"
   rank-selected: "{prefix_plugin}&fVisual rank changed to &#FFD700{group}&f. &#00FF7F✔"
+
+  saved-limit: "{prefix_plugin}&fYou have reached the saved-disguise limit. &#FF4444✗"
+  saved-deleted: "{prefix_plugin}&fSaved disguise &#FFD700{name}&f deleted. &#00FF7F✔"
+  saved-not-found: "{prefix_plugin}&fSaved disguise &#FFD700{name}&f was not found. &#FF4444✗"
+  usage-disguise: "{prefix_plugin}&fUsage: /disguise [player] <name>"
+  usage-undisguise: "{prefix_plugin}&fUsage: /undisguise [player]"
+  usage-save: "{prefix_plugin}&fUsage: /disguise save <name>"
+  usage-delete: "{prefix_plugin}&fUsage: /disguise delete <name>"
+  usage-whois: "{prefix_plugin}&fUsage: /zmdisguise whois <name>"
+  invalid-name: "{prefix_plugin}&fInvalid name. Use 3-16 letters, numbers or underscores. &#FF4444✗"
+  reload-failed: "{prefix_plugin}&fReload failed: a configuration file is invalid. Check the console. &#FF4444✗"
+  operation-failed: "{prefix_plugin}&fThe operation could not be completed. Check the console. &#FF4444✗"
+  whois-found: "{prefix_plugin}&f&#FFD700{name}&f is actually &#FFFFFF{real_name}&f."
+  whois-not-found: "{prefix_plugin}&fNo disguised player found with the name: &#FFD700{name}"
+
 
   player-disconnected: "&#FF4444The player is no longer connected."
   teleported-to: "&#00FF7FTeleported to &#FFD700{name}&#00FF7F."
@@ -42,12 +61,13 @@ messages:
     - "  &#00FF7F/zmdisguise whois <name> &#8B8B8B- &fReveal the real player."
     - "&#8B8B8B&m----------------------------------------"
 
+
   update-notify:     "{prefix_plugin}<click:open_url:'{link}'>&fA new update is available! &7(v{version}) &e&nClick here to download</click>"
 
 gui-lore:
   click-copy: "&#00D76B▶ &fClick to copy identity"
   click-equip: "&#00D76B▶ &fClick to equip disguise"
-  click-delete: "&#FF4444[Q] &fRight-click to delete"
+  click-delete: "&#FF4444[Q] &fPress Q to delete"
   click-teleport: "&#00D76B▶ &fClick to teleport"
   loading: "&#FFD700Loading..."
   uuid: "  &8UUID: &#555555{uuid}"
@@ -65,9 +85,37 @@ gui-items:
   back: "&#FF4444✗ &#FFFFFFBack"
   next: "&#00FF7F&#FFFFFFNext page &#00FF7F▶"
   previous: "&#FF8C00◀ &#FFFFFFPrevious page"
+  search: "&#00FF7F⌕ &#FFFFFFSearch by name"
+  search-current: "&#8B8B8BCurrent: &#FFD700{query}"
+  search-hint: "&#00D76B▶ &#FFFFFFClick and type in chat"
+  search-cancel: "&#FF8C00Type 'cancel' to abort"
+  filter: "&#FFD700Aa &#FFFFFFLetter filter"
+  filter-current: "&#8B8B8BCurrent: &#FFD700{value}"
+  filter-next: "&#00D76B▶ &#FFFFFFClick: next letter"
+  filter-clear: "&#FF8C00Shift-click: clear"
+  clear-filters: "&#FF8C00✖ &#FFFFFFClear filters"
+  none: "(none)"
+  all: "ALL"
+  online-cannot-copy: "&#FF8C00Online — cannot be copied"
 
 update-title:
   title: "<gradient:#00D76B:#00FF7F>zMDisguise | Update</gradient>"
   subtitle: "&7{old_version} &8→ &f{new_version}"
 
-message-version: 1
+# Messages used by the Velocity proxy. The proxy reads the same language
+# files as the backend, but never calls Bukkit code.
+proxy:
+  help: "<gray>zMDisguise: <white>/zmdisguise reload <dark_gray>| <white>/zmdisguise whois <nick>"
+  unknown-subcommand: "<red>Unknown subcommand. Use /zmdisguise help."
+  whois-usage: "<red>Usage: /zmdisguise whois <nick>"
+  no-backend: "<red>You are not connected to a backend."
+  reload-backend-not-ready: "<red>The backend is not ready to receive the reload yet."
+  reload-request-sent: "<gray>Reload request sent to the backend; your permission will be checked there."
+  reload-failed: "<red>Could not reload the Velocity configuration."
+  reload-result: "<green>Velocity configuration reloaded. <gray>Request sent to {sent} backend(s); {skipped} skipped because no player is connected or handshake is missing."
+  whois-invalid-name: "<red>The name must contain between 1 and 16 valid characters."
+  whois-backend-not-ready: "<red>The backend is not ready to look up that identity yet."
+  whois-found: "<gray>{name} belongs to <white>{real_name}"
+  whois-not-found: "<red>Identity {name} was not found."
+
+message-version: 2

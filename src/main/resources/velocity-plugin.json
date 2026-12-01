@@ -1,0 +1,8 @@
+{
+  "id": "zmdisguise",
+  "name": "zMDisguise",
+  "version": "${project.version}",
+  "description": "Cross-network disguise system with real skins and LuckPerms sync.",
+  "authors": ["zMarkitos_"],
+  "main": "dev.zm.disguise.velocity.ProxyPlugin"
+}

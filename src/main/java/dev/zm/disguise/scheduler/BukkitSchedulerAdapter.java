@@ -33,4 +33,9 @@ public class BukkitSchedulerAdapter implements SchedulerAdapter {
     public void runEntityTask(JavaPlugin plugin, Entity entity, Runnable task) {
         Bukkit.getScheduler().runTask(plugin, task);
     }
+
+    @Override
+    public void runEntityTaskLater(JavaPlugin plugin, Entity entity, Runnable task, long delayTicks) {
+        Bukkit.getScheduler().runTaskLater(plugin, task, Math.max(1, delayTicks));
+    }
 }

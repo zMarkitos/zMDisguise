@@ -19,6 +19,10 @@ messages:
   player-not-found: "{prefix_plugin}&fNo se encontró al jugador &#FFD700{name}&f. &#FF4444✗"
   target-not-online: "{prefix_plugin}&fEl jugador &#FFD700{name}&f no está conectado. &#FF4444✗"
   name-taken: "{prefix_plugin}&fEl nombre &#FFD700{name}&f ya está en uso por otro jugador conectado. &#FF4444✗"
+  online-target: "{prefix_plugin}&f&#FFD700{name}&f está conectado ahora mismo. Elige una cuenta offline para evitar identidades duplicadas. &#FF4444✗"
+  account-not-found: "{prefix_plugin}&fLa cuenta &#FFD700{name}&f no existe en este servidor ni en Minecraft. &#FF4444✗"
+  search-prompt: "{prefix_plugin}&fEscribe un nombre en el chat (&#FFD700cancel&f para abortar)..."
+  input-cancelled: "{prefix_plugin}&fEntrada cancelada. &#FF8C00⚠"
   disguised-other: "{prefix_plugin}&fHas disfrazado a &#FFD700{real_name}&f como &#FFD700{name}&f. &#00FF7F✔"
   undisguised-other: "{prefix_plugin}&fHas quitado el disfraz de &#FFD700{real_name}&f. &#00FF7F✔"
   no-disguised-players: "{prefix_plugin}&fNo hay jugadores disfrazados en este momento. &#FF8C00⚠"
@@ -26,6 +30,21 @@ messages:
 
   copied-player: "{prefix_plugin}&fHas copiado la identidad de &#FFD700{name}&f. &#00FF7F✔"
   rank-selected: "{prefix_plugin}&fRango visual cambiado a &#FFD700{group}&f. &#00FF7F✔"
+
+  saved-limit: "{prefix_plugin}&fHas alcanzado el límite de disfraces guardados. &#FF4444✗"
+  saved-deleted: "{prefix_plugin}&fDisfraz guardado &#FFD700{name}&f eliminado. &#00FF7F✔"
+  saved-not-found: "{prefix_plugin}&fNo se encontró el disfraz guardado &#FFD700{name}&f. &#FF4444✗"
+  usage-disguise: "{prefix_plugin}&fUso: /disguise [jugador] <nombre>"
+  usage-undisguise: "{prefix_plugin}&fUso: /undisguise [jugador]"
+  usage-save: "{prefix_plugin}&fUso: /disguise save <nombre>"
+  usage-delete: "{prefix_plugin}&fUso: /disguise delete <nombre>"
+  usage-whois: "{prefix_plugin}&fUso: /zmdisguise whois <nombre>"
+  invalid-name: "{prefix_plugin}&fNombre inválido. Usa de 3 a 16 letras, números o guiones bajos. &#FF4444✗"
+  reload-failed: "{prefix_plugin}&fError al recargar: un archivo de configuración no es válido. Revisa la consola. &#FF4444✗"
+  operation-failed: "{prefix_plugin}&fLa operación no se pudo completar. Revisa la consola. &#FF4444✗"
+  whois-found: "{prefix_plugin}&f&#FFD700{name}&f es en realidad &#FFFFFF{real_name}&f."
+  whois-not-found: "{prefix_plugin}&fNo se encontró ningún jugador disfrazado con el nombre: &#FFD700{name}"
+
 
   player-disconnected: "&#FF4444El jugador ya no está conectado."
   teleported-to: "&#00FF7FTeletransportado a &#FFD700{name}&#00FF7F."
@@ -42,12 +61,13 @@ messages:
     - "  &#00FF7F/zmdisguise whois <nombre> &#8B8B8B- &fDescubre quién se esconde."
     - "&#8B8B8B&m----------------------------------------"
 
+
   update-notify:     "{prefix_plugin}<click:open_url:'{link}'>&f¡Hay una nueva actualización disponible! &7(v{version}) &e&nClica aquí para descargarla</click>"
 
 gui-lore:
   click-copy: "&#00D76B▶ &fClic para copiar identidad"
   click-equip: "&#00D76B▶ &fClic para equipar disfraz"
-  click-delete: "&#FF4444[Q] &fClic derecho para eliminar"
+  click-delete: "&#FF4444[Q] &fPulsa Q para eliminar"
   click-teleport: "&#00D76B▶ &fClic para teletransportarse"
   loading: "&#FFD700Cargando..."
   uuid: "  &8UUID: &#555555{uuid}"
@@ -65,9 +85,37 @@ gui-items:
   back: "&#FF4444✗ &fVolver"
   next: "&#00FF7F&#FFFFFFSiguiente página &#00FF7F▶"
   previous: "&#FF8C00◀ &#FFFFFFPágina anterior"
+  search: "&#00FF7F⌕ &#FFFFFFBuscar por nombre"
+  search-current: "&#8B8B8BActual: &#FFD700{query}"
+  search-hint: "&#00D76B▶ &#FFFFFFClic y escribe en el chat"
+  search-cancel: "&#FF8C00Escribe 'cancel' para cancelar"
+  filter: "&#FFD700Aa &#FFFFFFFiltro por letra"
+  filter-current: "&#8B8B8BActual: &#FFD700{value}"
+  filter-next: "&#00D76B▶ &#FFFFFFClic: siguiente letra"
+  filter-clear: "&#FF8C00Shift-clic: limpiar"
+  clear-filters: "&#FF8C00✖ &#FFFFFFLimpiar filtros"
+  none: "(ninguno)"
+  all: "TODAS"
+  online-cannot-copy: "&#FF8C00En línea — no se puede copiar"
 
 update-title:
   title: "<gradient:#00D76B:#00FF7F>zMDisguise | Update</gradient>"
   subtitle: "&7{old_version} &8→ &f{new_version}"
 
-message-version: 1
+# Mensajes usados por el proxy Velocity. El proxy lee los mismos archivos de
+# idioma que el backend, pero nunca ejecuta código Bukkit.
+proxy:
+  help: "<gray>zMDisguise: <white>/zmdisguise reload <dark_gray>| <white>/zmdisguise whois <nick>"
+  unknown-subcommand: "<red>Subcomando desconocido. Usa /zmdisguise help."
+  whois-usage: "<red>Uso: /zmdisguise whois <nick>"
+  no-backend: "<red>No estás conectado a un backend."
+  reload-backend-not-ready: "<red>El backend aún no está listo para recibir la recarga."
+  reload-request-sent: "<gray>Solicitud enviada al backend; allí se verificará tu permiso."
+  reload-failed: "<red>No se pudo recargar la configuración de Velocity."
+  reload-result: "<green>Configuración de Velocity recargada. <gray>Solicitud enviada a {sent} backend(s); {skipped} omitido(s) por no tener un jugador conectado o handshake."
+  whois-invalid-name: "<red>El nombre debe contener entre 1 y 16 caracteres válidos."
+  whois-backend-not-ready: "<red>El backend aún no está listo para buscar esa identidad."
+  whois-found: "<gray>{name} pertenece a <white>{real_name}"
+  whois-not-found: "<red>No se encontró la identidad {name}."
+
+message-version: 2

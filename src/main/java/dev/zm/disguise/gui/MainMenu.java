@@ -45,10 +45,7 @@ public class MainMenu implements Menu {
         Component title = MessageManager.colorize(rawTitle);
         int size = cfg.getMenuSize("main-menu");
 
-        Inventory inv = org.bukkit.Bukkit.createInventory(null, size, title);
-
-        // Border fill
-        ItemStack glass = buildItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
+        Inventory inv = org.bukkit.Bukkit.createInventory(null, size, title);        ItemStack glass = buildItem(Material.GRAY_STAINED_GLASS_PANE, " ", List.of());
         ItemMeta gm = glass.getItemMeta();
         if (gm != null) {
             gm.displayName(Component.empty());
@@ -59,19 +56,25 @@ public class MainMenu implements Menu {
                 inv.setItem(i, glass);
         }
 
-        inv.setItem(cfg.getMenuSlot("main-menu", "copy-player"), buildFromConfig("main-menu", "copy-player"));
-        inv.setItem(cfg.getMenuSlot("main-menu", "saved-disguises"), buildFromConfig("main-menu", "saved-disguises"));
-        inv.setItem(cfg.getMenuSlot("main-menu", "remove-disguise"), buildFromConfig("main-menu", "remove-disguise"));
+        setIfValid(inv, cfg.getMenuSlot("main-menu", "copy-player"), buildFromConfig("main-menu", "copy-player"));
+        setIfValid(inv, cfg.getMenuSlot("main-menu", "saved-disguises"), buildFromConfig("main-menu", "saved-disguises"));
+        setIfValid(inv, cfg.getMenuSlot("main-menu", "remove-disguise"), buildFromConfig("main-menu", "remove-disguise"));
 
         // Admin-only: disguised-players button
         boolean isAdmin = viewer == null
                 || viewer.hasPermission(plugin.getSettingsManager().getPermissionAdmin());
         if (isAdmin) {
-            inv.setItem(cfg.getMenuSlot("main-menu", "disguised-players"),
+            setIfValid(inv, cfg.getMenuSlot("main-menu", "disguised-players"),
                     buildFromConfig("main-menu", "disguised-players"));
         }
 
         return inv;
+    }
+
+    private void setIfValid(Inventory inventory, int slot, ItemStack item) {
+        if (slot >= 0 && slot < inventory.getSize()) {
+            inventory.setItem(slot, item);
+        }
     }
 
     private ItemStack buildFromConfig(String menuKey, String itemKey) {
@@ -80,7 +83,7 @@ public class MainMenu implements Menu {
         String name = cfg.getMenuItemName(menuKey, itemKey);
         List<String> lore = cfg.getMenuItemLore(menuKey, itemKey);
 
-        ItemStack item = dev.zm.disguise.utils.HeadUtils.buildFromConfig(matData);
+        ItemStack item = dev.zm.disguise.util.HeadUtils.buildFromConfig(matData);
         return applyMeta(item, name, lore);
     }
 

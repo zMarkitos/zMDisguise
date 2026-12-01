@@ -1,7 +1,7 @@
 package dev.zm.disguise.gui;
 
 import dev.zm.disguise.config.MessageManager;
-import dev.zm.disguise.models.DisguiseProfile;
+import dev.zm.disguise.model.DisguiseProfile;
 import dev.zm.disguise.zMDisguise;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -10,16 +10,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Menu that shows the user's saved disguises.
@@ -29,9 +31,10 @@ public class SavedDisguisesMenu implements Menu, Listener {
     private final zMDisguise plugin;
     private final Player viewer;
     private Inventory inventory;
-    private List<String> savedNames = new ArrayList<>();
-    private Map<String, DisguiseProfile> savedProfiles;
-    private boolean isBuilding = false;
+    private final List<String> savedNames = new ArrayList<>();
+    private Map<String, DisguiseProfile> savedProfiles = new HashMap<>();
+    private boolean registered;
+    private int page = 0;
 
     public SavedDisguisesMenu(zMDisguise plugin, Player viewer) {
         this.plugin = plugin;
@@ -39,11 +42,19 @@ public class SavedDisguisesMenu implements Menu, Listener {
     }
 
     public void openAsync() {
+        UUID uuid = viewer.getUniqueId();
         plugin.getScheduler().runTaskAsync(plugin, () -> {
-            savedProfiles = plugin.getStorageService().getSavedProfiles(viewer.getUniqueId());
-            savedNames = new ArrayList<>(savedProfiles.keySet());
-
-            plugin.getScheduler().runTask(plugin, () -> open(viewer));
+            Map<String, DisguiseProfile> loaded = plugin.getStorageService().getSavedProfiles(uuid);
+            // Inventory work belongs to the viewer's region thread on Folia.
+            plugin.getScheduler().runEntityTask(plugin, viewer, () -> {
+                if (!viewer.isOnline()) return;
+                savedProfiles = loaded;
+                savedNames.clear();
+                savedNames.addAll(loaded.keySet());
+                java.util.Collections.sort(savedNames);
+                page = 0;
+                open(viewer);
+            });
         });
     }
 
@@ -57,16 +68,31 @@ public class SavedDisguisesMenu implements Menu, Listener {
         return inventory;
     }
 
+    private int itemsPerPage() {
+        return Math.max(1, inventory.getSize() - 9);
+    }
+
+    private int totalPages() {
+        int perPage = itemsPerPage();
+        return Math.max(1, (savedNames.size() + perPage - 1) / perPage);
+    }
+
     private void buildPage() {
-        if (isBuilding)
-            return;
-        isBuilding = true;
+        if (inventory == null) return;
         inventory.clear();
 
         int size = inventory.getSize();
-        for (int i = 0; i < Math.min(savedNames.size(), size - 9); i++) {
+        int perPage = itemsPerPage();
+        int pages = totalPages();
+        if (page >= pages) page = pages - 1;
+        if (page < 0) page = 0;
+
+        int start = page * perPage;
+        int end = Math.min(start + perPage, savedNames.size());
+        for (int i = start; i < end; i++) {
             String saveName = savedNames.get(i);
             DisguiseProfile profile = savedProfiles.get(saveName);
+            if (profile == null) continue;
 
             ItemStack item = new ItemStack(Material.NAME_TAG);
             ItemMeta meta = item.getItemMeta();
@@ -74,7 +100,8 @@ public class SavedDisguisesMenu implements Menu, Listener {
                 meta.displayName(MessageManager.colorize("&#FFD700" + saveName)
                         .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
                 List<Component> lore = new ArrayList<>();
-                lore.add(plugin.getMessageManager().get("gui-lore.name", "name", profile.getName())
+                lore.add(plugin.getMessageManager().get("gui-lore.name", "name",
+                                profile.getName() != null ? profile.getName() : saveName)
                         .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
                 if (profile.getPrimaryGroup() != null && !profile.getPrimaryGroup().isEmpty()) {
                     lore.add(MessageManager
@@ -90,7 +117,7 @@ public class SavedDisguisesMenu implements Menu, Listener {
                 meta.lore(lore);
                 item.setItemMeta(meta);
             }
-            inventory.setItem(i, item);
+            inventory.setItem(i - start, item);
         }
 
         ItemStack filler = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
@@ -99,83 +126,103 @@ public class SavedDisguisesMenu implements Menu, Listener {
             fillerMeta.displayName(Component.empty());
             filler.setItemMeta(fillerMeta);
         }
-
-        for (int i = size - 9; i < size; i++) {
+        for (int i = Math.max(0, size - 9); i < size; i++) {
             inventory.setItem(i, filler);
         }
 
-        ItemStack back = new ItemStack(Material.BARRIER);
-        ItemMeta backMeta = back.getItemMeta();
-        if (backMeta != null) {
-            backMeta.displayName(MessageManager.colorize("&#FF4444✗ &#FFFFFFVolver")
-                    .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
-            back.setItemMeta(backMeta);
+        if (size >= 9) {
+            if (page > 0) {
+                inventory.setItem(size - 6, buildControl(Material.ARROW,
+                        plugin.getMessageManager().getString("gui-items.previous")));
+            }
+            inventory.setItem(size - 5, buildControl(Material.BARRIER,
+                    plugin.getMessageManager().getString("gui-items.back")));
+            if (page + 1 < pages) {
+                inventory.setItem(size - 4, buildControl(Material.ARROW,
+                        plugin.getMessageManager().getString("gui-items.next")));
+            }
         }
-        inventory.setItem(size - 5, back);
+    }
 
-        isBuilding = false;
+    private ItemStack buildControl(Material material, String name) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(MessageManager.colorize(name)
+                    .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false));
+            item.setItemMeta(meta);
+        }
+        return item;
     }
 
     @Override
     public void open(Player player) {
         player.openInventory(getInventory());
-        Bukkit.getPluginManager().registerEvents(this, plugin);
+        if (!registered) {
+            Bukkit.getPluginManager().registerEvents(this, plugin);
+            registered = true;
+        }
     }
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
-        if (!event.getInventory().equals(inventory))
-            return;
-        if (!(event.getWhoClicked() instanceof Player))
-            return;
-        if (!event.getWhoClicked().equals(viewer))
-            return;
+        if (inventory == null || !event.getInventory().equals(inventory)) return;
+        if (!(event.getWhoClicked() instanceof Player) || !event.getWhoClicked().equals(viewer)) return;
         event.setCancelled(true);
 
-        if (event.getClickedInventory() == null || !event.getClickedInventory().equals(inventory))
-            return;
-
-        if (isBuilding)
-            return;
+        if (event.getClickedInventory() == null || !event.getClickedInventory().equals(inventory)) return;
 
         int slot = event.getRawSlot();
         int size = inventory.getSize();
 
-        if (slot == size - 5) {
+        if (size >= 9 && slot == size - 5) {
             viewer.closeInventory();
             new MainMenu(plugin).open(viewer);
             return;
         }
-
-        if (slot < 0 || slot >= Math.min(savedNames.size(), size - 9))
+        if (size >= 9 && slot == size - 6 && page > 0) {
+            page--;
+            buildPage();
             return;
+        }
+        if (size >= 9 && slot == size - 4 && page + 1 < totalPages()) {
+            page++;
+            buildPage();
+            return;
+        }
 
-        String saveName = savedNames.get(slot);
+        int index = page * itemsPerPage() + slot;
+        if (slot < 0 || slot >= itemsPerPage() || index >= savedNames.size()) return;
+        String saveName = savedNames.get(index);
 
         if (event.getClick() == ClickType.DROP) {
-            plugin.getScheduler().runTaskAsync(plugin, () -> {
-                plugin.getStorageService().deleteSavedProfile(viewer.getUniqueId(), saveName);
-                savedNames.remove(saveName);
-                savedProfiles.remove(saveName);
-                plugin.getScheduler().runTask(plugin, this::buildPage);
-            });
+            savedNames.remove(index);
+            savedProfiles.remove(saveName);
+            buildPage();
+            UUID uuid = viewer.getUniqueId();
+            plugin.getScheduler().runTaskAsync(plugin,
+                    () -> plugin.getStorageService().deleteSavedProfile(uuid, saveName));
             return;
         }
 
         DisguiseProfile profile = savedProfiles.get(saveName);
-        if (profile == null)
-            return;
+        if (profile == null) return;
 
         viewer.closeInventory();
-        plugin.getDisguiseApplier().applyDisguise(viewer, profile);
-        viewer.sendMessage(
-                plugin.getMessageManager().get("messages.disguised-success", "name", profile.getName(), "prefix", ""));
+        plugin.getDisguiseManager().applyDisguise(viewer, profile.copy());
+        viewer.sendMessage(plugin.getMessageManager().get(
+                "messages.disguised-success", "name", profile.getName() != null ? profile.getName() : "",
+                "prefix", profile.getPrefix() != null ? profile.getPrefix() : ""));
     }
 
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
-        if (event.getInventory().equals(inventory) && event.getPlayer().equals(viewer)) {
-            HandlerList.unregisterAll(this);
+        if (inventory != null && event.getInventory().equals(inventory)
+                && event.getPlayer().equals(viewer)) {
+            if (registered) {
+                HandlerList.unregisterAll(this);
+                registered = false;
+            }
         }
     }
 }

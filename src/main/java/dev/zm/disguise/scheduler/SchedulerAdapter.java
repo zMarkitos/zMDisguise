@@ -15,6 +15,8 @@ public interface SchedulerAdapter {
 
     void runEntityTask(JavaPlugin plugin, Entity entity, Runnable task);
 
+    void runEntityTaskLater(JavaPlugin plugin, Entity entity, Runnable task, long delayTicks);
+
     interface TaskHandle {
         void cancel();
     }

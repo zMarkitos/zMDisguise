@@ -4,7 +4,7 @@ package dev.zm.disguise.scheduler;
  * Factory that detects at runtime whether the server runs Folia or standard
  * Paper/Spigot and returns the appropriate {@link SchedulerAdapter}.
  *
- * <p>Detection is performed by checking for the presence of Folia's
+ * Detection is performed by checking for the presence of Folia's
  * {@code io.papermc.paper.threadedregions.RegionizedServer} class, which
  * exists only on Folia builds.
  */

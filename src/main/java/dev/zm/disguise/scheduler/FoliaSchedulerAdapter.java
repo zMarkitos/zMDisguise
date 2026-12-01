@@ -39,4 +39,10 @@ public class FoliaSchedulerAdapter implements SchedulerAdapter {
     public void runEntityTask(JavaPlugin plugin, Entity entity, Runnable task) {
         entity.getScheduler().run(plugin, scheduledTask -> task.run(), null);
     }
+
+    @Override
+    public void runEntityTaskLater(JavaPlugin plugin, Entity entity, Runnable task, long delayTicks) {
+        entity.getScheduler().runDelayed(plugin, scheduledTask -> task.run(), null,
+                Math.max(1, delayTicks));
+    }
 }

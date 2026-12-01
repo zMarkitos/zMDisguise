@@ -1,6 +1,6 @@
 package dev.zm.disguise.storage;
 
-import dev.zm.disguise.models.DisguiseProfile;
+import dev.zm.disguise.model.DisguiseProfile;
 
 import java.util.UUID;
 

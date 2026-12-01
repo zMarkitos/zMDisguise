@@ -17,6 +17,9 @@ public class SettingsManager {
     public SettingsManager(zMDisguise plugin) {
         this.plugin = plugin;
         plugin.saveDefaultConfig();
+        // Migrate before Bukkit reads the values used by the rest of onEnable.
+        ConfigMigrator.migrateConfig(plugin);
+        plugin.reloadConfig();
         loadGuis();
     }
 
@@ -29,8 +32,10 @@ public class SettingsManager {
     }
 
     public void reload() {
+        ConfigMigrator.migrateConfig(plugin);
         plugin.reloadConfig();
         loadGuis();
+        MessageManager.clearCache();
     }
 
     private FileConfiguration cfg() {
@@ -90,7 +95,67 @@ public class SettingsManager {
     }
 
     public int getBossBarInterval() {
-        return cfg().getInt("bossbar.update-interval", 20);
+        return Math.max(5, cfg().getInt("bossbar.update-interval", 20));
+    }
+
+    public int getSkinCacheTtlSeconds() {
+        return Math.max(60, Math.min(604_800, cfg().getInt("performance.skin-cache-ttl-seconds", 3600)));
+    }
+
+    public int getSkinCacheMaxSize() {
+        return Math.max(64, Math.min(50_000, cfg().getInt("performance.skin-cache-max-size", 2000)));
+    }
+
+    /** How long a failed/empty skin lookup is remembered before retrying. */
+    public int getSkinNegativeCacheSeconds() {
+        return Math.max(10, Math.min(900,
+                cfg().getInt("performance.skin-negative-cache-seconds", 60)));
+    }
+
+    /** Worker threads used for skin/network resolution. */
+    public int getSkinRequestThreads() {
+        return Math.max(2, Math.min(8,
+                cfg().getInt("performance.skin-request-threads", 4)));
+    }
+
+    public int getDirectoryCacheSeconds() {
+        return Math.max(30, Math.min(86_400, cfg().getInt("performance.directory-cache-seconds", 300)));
+    }
+
+    public int getMaxDirectoryEntries() {
+        return Math.max(100, Math.min(20_000, cfg().getInt("performance.max-directory-entries", 2000)));
+    }
+
+    public boolean requireExistingAccount() {
+        return cfg().getBoolean("validation.require-existing-account", true);
+    }
+
+    public boolean blockOnlineTargets() {
+        return cfg().getBoolean("validation.block-online-targets", true);
+    }
+
+    public boolean applyLuckPerms() {
+        return cfg().getBoolean("luckperms.copy-target-identity", true);
+    }
+
+    public int getMaxSavedDisguises() {
+        return Math.max(1, Math.min(1000, cfg().getInt("validation.max-saved-disguises", 27)));
+    }
+
+    public boolean isNetworkMode() {
+        return cfg().getBoolean("network.enabled", false);
+    }
+
+    public int getNetworkSyncTimeoutMs() {
+        return Math.max(250, Math.min(10_000, cfg().getInt("network.sync-timeout-ms", 1500)));
+    }
+
+    public int getNetworkHeartbeatSeconds() {
+        return Math.max(2, Math.min(60, cfg().getInt("network.heartbeat-seconds", 5)));
+    }
+
+    public boolean requireSyncNonce() {
+        return cfg().getBoolean("network.require-sync-nonce", true);
     }
 
     public boolean isActionBarEnabled() {
@@ -102,7 +167,7 @@ public class SettingsManager {
     }
 
     public int getActionBarInterval() {
-        return cfg().getInt("actionbar.update-interval", 20);
+        return Math.max(5, cfg().getInt("actionbar.update-interval", 20));
     }
 
     public String getMenuTitle(String menuKey) {
@@ -110,11 +175,14 @@ public class SettingsManager {
     }
 
     public int getMenuSize(String menuKey) {
-        return guis().getInt("menus." + menuKey + ".size", 27);
+        int raw = guis().getInt("menus." + menuKey + ".size", 27);
+        int rows = Math.max(1, Math.min(6, (int) Math.ceil(raw / 9.0)));
+        return rows * 9;
     }
 
     public int getMenuSlot(String menuKey, String itemKey) {
-        return guis().getInt("menus." + menuKey + ".slots." + itemKey + ".slot", 0);
+        int slot = guis().getInt("menus." + menuKey + ".slots." + itemKey + ".slot", -1);
+        return slot >= 0 && slot < getMenuSize(menuKey) ? slot : -1;
     }
 
     public String getMenuItemMaterial(String menuKey, String itemKey) {

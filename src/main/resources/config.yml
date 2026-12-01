@@ -15,7 +15,7 @@
 # ======================================================== #
 
 # Do not modify
-config-version: 1
+config-version: 2
 
 # Plugin language (matches files inside the langs/ folder).
 # Example: 'ES' -> lang_ES.yml | 'EN' -> lang_EN.yml
@@ -63,8 +63,79 @@ actionbar:
   update-interval: 20
 
 # ======================================================== #
+#                    Velocity (proxy)                      #
+# ======================================================== #
+proxy:
+  # Warn the player when the current backend does not have zMDisguise.
+  warn-unsupported-server: true
+  unsupported-server-message: "&#FF8C00This server does not support disguises (zMDisguise is not installed)."
+
+  # How long the proxy waits for a backend PING/PRESENT handshake.
+  handshake-timeout-ms: 1000
+
+  # A backend is considered present for this long after its last heartbeat.
+  companion-timeout-ms: 15000
+
+# ======================================================== #
+#                    Backend network mode                  #
+# ======================================================== #
+network:
+  # Enable this on backend servers that run behind Velocity.
+  # When enabled, active disguises come from the proxy via SYNC_REQUEST
+  # instead of the local YamlStorage. Keep it false for standalone servers.
+  enabled: false
+
+  # How long the backend waits for the proxy to answer SYNC_REQUEST.
+  sync-timeout-ms: 1500
+
+  # Backend handshake/heartbeat interval.
+  heartbeat-seconds: 5
+
+  # Only accept proxy replies that echo the random nonce from SYNC_REQUEST.
+  # This prevents a modified client from sending fake DISGUISE messages to the
+  # backend. Disable only while temporarily mixing old and new plugin builds.
+  require-sync-nonce: true
+
+# ======================================================== #
 #                       Performance                        #
 # ======================================================== #
 performance:
   # Internal skin cache cleanup interval (ticks).
   skin-cache-clear-interval: 6000
+
+  # How long resolved skins stay cached (seconds).
+  skin-cache-ttl-seconds: 3600
+
+  # Hard cap for the skin / UUID caches. Old entries are evicted.
+  skin-cache-max-size: 2000
+
+  # How long a failed or empty skin lookup is remembered before retrying
+  # (seconds). Keep it short so a temporary Mojang error does not leave a
+  # head blank until the main TTL expires.
+  skin-negative-cache-seconds: 60
+
+  # Worker threads used to resolve skins. Mojang recommends staying below
+  # its per-IP limits; 4 is a good default for GUI pages.
+  skin-request-threads: 4
+
+  # Local player directory used by the GUI (offline + online names).
+  directory-cache-seconds: 300
+  max-directory-entries: 2000
+
+validation:
+  # Reject names that cannot be resolved locally or through Mojang.
+  # Recommended on offline-mode networks to avoid typo/duplicate disguises.
+  require-existing-account: true
+
+  # Do not allow disguising as a player who is currently connected
+  # (prevents two identical names on the network).
+  block-online-targets: true
+
+  # Maximum number of disguises a player can keep in /disguise save.
+  # Older saved entries are never deleted automatically.
+  max-saved-disguises: 27
+
+luckperms:
+  # Copy the target's groups, permissions, prefix, suffix and meta as
+  # transient LuckPerms nodes. The previous state is restored on undisguise.
+  copy-target-identity: true
